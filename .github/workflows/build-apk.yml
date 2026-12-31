@@ -1,0 +1,67 @@
+name: Build R.T.R Night Road APK
+
+on:
+  push:
+    paths:
+      - "RTR-Night-Road_BETA_UNDER_25MB.zip"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Cordova
+        run: npm install --global cordova
+
+      - name: Prepare game files
+        run: |
+          mkdir source
+          unzip -q RTR-Night-Road_BETA_UNDER_25MB.zip -d source
+          test -f source/RTR-Night-Road/index.html
+          mkdir -p app/www
+          cp -a source/RTR-Night-Road/. app/www/
+          curl -L --fail https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o app/www/three.min.js
+          curl -L --fail https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js -o app/www/GLTFLoader.js
+
+      - name: Create Android app
+        run: |
+          cd app
+          cordova create . com.rtr.nightroad "R.T.R Night Road"
+          mkdir -p www
+          cp -a ../source/RTR-Night-Road/. www/
+          curl -L --fail https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o www/three.min.js
+          curl -L --fail https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js -o www/GLTFLoader.js
+          cordova platform add android@14
+          cordova build android --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RTR-Night-Road-APK
+          path: app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
