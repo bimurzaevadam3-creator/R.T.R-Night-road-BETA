@@ -17,26 +17,39 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
       - name: Install Cordova
         run: npm install --global cordova
-      - name: Create Android app and copy game
+      - name: Extract game archive
+        run: |
+          mkdir extracted
+          unzip -q RTR-Night-Road_BETA_UNDER_25MB.zip -d extracted
+          echo "Archive contents:"
+          find extracted -maxdepth 3 -type f | head -80
+          GAME_INDEX="$(find extracted -type f -name index.html -print -quit)"
+          test -n "$GAME_INDEX"
+          GAME_DIR="$(dirname "$GAME_INDEX")"
+          mkdir app-www
+          cp -a "$GAME_DIR"/. app-www/
+          curl -L --fail https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o app-www/three.min.js
+          curl -L --fail https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js -o app-www/GLTFLoader.js
+      - name: Create Android app
         run: |
           cordova create app com.rtr.nightroad "R.T.R Night Road"
-          cp -a RTR-Night-Road/. app/www/
-          curl -L --fail https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o app/www/three.min.js
-          curl -L --fail https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js -o app/www/GLTFLoader.js
+          rm -rf app/www
+          mv app-www app/www
           cd app
           cordova platform add android@14
           cordova build android --debug
