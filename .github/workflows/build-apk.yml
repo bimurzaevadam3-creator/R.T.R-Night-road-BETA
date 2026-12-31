@@ -3,6 +3,7 @@ name: Build R.T.R Night Road APK
 on:
   push:
     paths:
+      - "RTR-Night-Road_fixed.zip"
       - "RTR-Night-Road_BETA_UNDER_25MB.zip"
       - ".github/workflows/build-apk.yml"
   workflow_dispatch:
@@ -35,7 +36,13 @@ jobs:
       - name: Extract game archive
         run: |
           mkdir extracted
-          unzip -q RTR-Night-Road_BETA_UNDER_25MB.zip -d extracted
+          if [ -f RTR-Night-Road_fixed.zip ]; then
+            ARCHIVE="RTR-Night-Road_fixed.zip"
+          else
+            ARCHIVE="RTR-Night-Road_BETA_UNDER_25MB.zip"
+          fi
+          echo "Building from $ARCHIVE"
+          unzip -q "$ARCHIVE" -d extracted
           echo "Archive contents:"
           find extracted -maxdepth 3 -type f | head -80
           GAME_INDEX="$(find extracted -type f -name index.html -print -quit)"
