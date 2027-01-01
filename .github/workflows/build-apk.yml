@@ -3,6 +3,7 @@ name: Build R.T.R Night Road APK
 on:
   push:
     paths:
+      - "RTR-Night-Road_v4_gfx.zip"
       - "RTR-Night-Road_v3.zip"
       - "RTR-Night-Road_fixed.zip"
       - "RTR-Night-Road_BETA_UNDER_25MB.zip"
@@ -37,7 +38,9 @@ jobs:
       - name: Extract game archive
         run: |
           mkdir extracted
-          if [ -f RTR-Night-Road_v3.zip ]; then
+          if [ -f RTR-Night-Road_v4_gfx.zip ]; then
+            ARCHIVE="RTR-Night-Road_v4_gfx.zip"
+          elif [ -f RTR-Night-Road_v3.zip ]; then
             ARCHIVE="RTR-Night-Road_v3.zip"
           elif [ -f RTR-Night-Road_fixed.zip ]; then
             ARCHIVE="RTR-Night-Road_fixed.zip"
